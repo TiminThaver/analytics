@@ -382,7 +382,8 @@ class SleepSegmentation {
 
   Map<String, dynamic> toJson() => {
         'window': window?.toJson(),
-        if (bandOffsetTrimSec != null) 'band_offset_trim_sec': bandOffsetTrimSec,
+        if (bandOffsetTrimSec != null)
+          'band_offset_trim_sec': bandOffsetTrimSec,
         'tst_sec': tstSec,
         'waso_sec': wasoSec,
         'in_bed_sec': inBedSec,
@@ -435,6 +436,11 @@ SleepSegmentation segmentSleep(
   List<double> rrTsMs = const [],
   int? habitualMidsleepSec,
   ({int onsetSec, int offsetSec})? forcedWindow,
+
+  /// Optional half-open range for the AUTO night's untrimmed end. Filter
+  /// candidates before ranking so a longer sleep ending on another day
+  /// cannot hide an eligible night. Forced/user windows ignore this range.
+  ({int startSec, int endSec})? acceptedEndRange,
   int? tzOffsetSec,
   int Function(int tsSec)? tzOffsetResolver,
 
@@ -519,9 +525,9 @@ SleepSegmentation segmentSleep(
     final offsetSec = forcedWindow.offsetSec;
     if (offsetSec <= onsetSec) return SleepSegmentation.absent;
     // Stage the user-asserted window directly — no detection, no gates.
-    final session =
-        AdvancedSleepStager.stageWindow(onsetSec, offsetSec, grav, hr,
-            rr: rr, rowCache: rowCache);
+    final session = AdvancedSleepStager.stageWindow(
+        onsetSec, offsetSec, grav, hr,
+        rr: rr, rowCache: rowCache);
     chosen = _SleepGroup(
       sessions: [session],
       start: onsetSec,
@@ -545,6 +551,14 @@ SleepSegmentation segmentSleep(
       // Every candidate was tonight's still-going night: say so, so the
       // caller can tell a deferral from an empty slice.
       if (groups.isEmpty) return SleepSegmentation.unfinishedNight;
+    }
+    if (acceptedEndRange != null) {
+      groups = [
+        for (final group in groups)
+          if (group.end >= acceptedEndRange.startSec &&
+              group.end < acceptedEndRange.endSec)
+            group,
+      ];
     }
     chosen = _pickMainSleepGroup(
       groups,

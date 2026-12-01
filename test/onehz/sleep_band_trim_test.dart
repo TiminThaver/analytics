@@ -18,8 +18,10 @@ final int _wake = _midnight + 7 * 3600 + 10 * 60; // band's last SLEEP + 1
     final walk = t >= _wake && t < _wake + 5 * 60;
     final lieIn = t >= _wake + 5 * 60 && t < _midnight + 8 * 3600 + 30 * 60;
     final moving = !asleep && !lieIn;
-    accel.add(AccelSample(t * 1000.0,
-        moving ? 0.4 * math.cos(t / 2) : 0.01 * rnd.nextDouble(), 0.0,
+    accel.add(AccelSample(
+        t * 1000.0,
+        moving ? 0.4 * math.cos(t / 2) : 0.01 * rnd.nextDouble(),
+        0.0,
         moving ? 1.0 + 0.3 * math.sin(t / 3) : 1.0));
     hr.add(asleep ? 55 : (lieIn ? 57 : (walk ? 80 : 85)));
     band.add(asleep ? 2 : (lieIn || walk ? 3 : 0));
@@ -28,7 +30,8 @@ final int _wake = _midnight + 7 * 3600 + 10 * 60; // band's last SLEEP + 1
 }
 
 void main() {
-  test('fixture reproduces the bug: without band the night runs past 07:20', () {
+  test('fixture reproduces the bug: without band the night runs past 07:20',
+      () {
     final n = _lieInNight();
     final base = segmentSleep(n.accel, n.hr, tzOffsetSec: 0);
     expect(base.present, isTrue);
@@ -39,7 +42,8 @@ void main() {
   test('band last SLEEP 07:10, awake after: night ends at 07:10', () {
     final n = _lieInNight();
     final base = segmentSleep(n.accel, n.hr, tzOffsetSec: 0);
-    final s = segmentSleep(n.accel, n.hr, tzOffsetSec: 0, bandSleepState: n.band);
+    final s =
+        segmentSleep(n.accel, n.hr, tzOffsetSec: 0, bandSleepState: n.band);
     expect(s.present, isTrue);
     expect(s.window!.offsetMs, _wake * 1000.0);
     expect(s.bandOffsetTrimSec, (base.window!.offsetMs! ~/ 1000) - _wake);
@@ -60,11 +64,33 @@ void main() {
         segmentSleep(n.accel, n.hr, tzOffsetSec: 0).toJson());
   });
 
+  test('accepted end belongs to the untrimmed night before band trimming', () {
+    final n = _lieInNight();
+    final base = segmentSleep(n.accel, n.hr, tzOffsetSec: 0);
+    final ownerEnd = base.window!.offsetMs! ~/ 1000;
+    final accepted = segmentSleep(n.accel, n.hr,
+        tzOffsetSec: 0,
+        bandSleepState: n.band,
+        acceptedEndRange: (startSec: ownerEnd, endSec: ownerEnd + 1));
+    expect(accepted.present, isTrue);
+    expect(accepted.window!.offsetMs, _wake * 1000.0);
+    expect(accepted.window!.offsetMs! ~/ 1000 + accepted.bandOffsetTrimSec!,
+        ownerEnd);
+    expect(
+        segmentSleep(n.accel, n.hr,
+            tzOffsetSec: 0,
+            bandSleepState: n.band,
+            acceptedEndRange: (startSec: _wake, endSec: _wake + 1)).present,
+        isFalse);
+  });
+
   test('forced window ignores the band entirely', () {
     final n = _lieInNight();
-    final w = (onsetSec: _midnight - 3600, offsetSec: _midnight + 8 * 3600 + 30 * 60);
+    final w =
+        (onsetSec: _midnight - 3600, offsetSec: _midnight + 8 * 3600 + 30 * 60);
     expect(
-        segmentSleep(n.accel, n.hr, tzOffsetSec: 0, forcedWindow: w, bandSleepState: n.band)
+        segmentSleep(n.accel, n.hr,
+                tzOffsetSec: 0, forcedWindow: w, bandSleepState: n.band)
             .toJson(),
         segmentSleep(n.accel, n.hr, tzOffsetSec: 0, forcedWindow: w).toJson());
   });
@@ -72,7 +98,8 @@ void main() {
   test('band shorter than accel: ignored (positional contract broken)', () {
     final n = _lieInNight();
     expect(
-        segmentSleep(n.accel, n.hr, tzOffsetSec: 0, bandSleepState: n.band.sublist(0, 100))
+        segmentSleep(n.accel, n.hr,
+                tzOffsetSec: 0, bandSleepState: n.band.sublist(0, 100))
             .toJson(),
         segmentSleep(n.accel, n.hr, tzOffsetSec: 0).toJson());
   });

@@ -52,6 +52,10 @@ class HrLedWindow {
 /// 60 min apart always, up to 90 min only when the chain is overnight (some run
 /// in it starts outside the daytime band, read in local time via
 /// [tzOffsetResolver], default the machine's offset at that instant).
+///
+/// [acceptedEndRange], when supplied, restricts the proposed end to a half-open
+/// interval before choosing the longest run. A longer dip on another day must
+/// not prevent an eligible night's candidate from being considered.
 HrLedWindow? hrLedSleepWindow(
   List<double> hr1hz,
   List<int> tsSec, {
@@ -62,13 +66,17 @@ HrLedWindow? hrLedSleepWindow(
   int maxSampleGapSec = 5 * 60,
   bool recordContinues = false,
   int Function(int tsSec)? tzOffsetResolver,
+  ({int startSec, int endSec})? acceptedEndRange,
 }) {
   final n = hr1hz.length < tsSec.length ? hr1hz.length : tsSec.length;
   if (n < minDurationSec ~/ 2) return null;
 
   // 1. Threshold: sleep HR sits meaningfully below the waking level. Prefer the
   //    daytime baseline (×0.90 ≈ a 10% dip); else the night's own lower quartile.
-  final valid = <double>[for (var i = 0; i < n; i++) if (hr1hz[i].isFinite && hr1hz[i] > 0) hr1hz[i]];
+  final valid = <double>[
+    for (var i = 0; i < n; i++)
+      if (hr1hz[i].isFinite && hr1hz[i] > 0) hr1hz[i]
+  ];
   if (valid.length < minDurationSec ~/ 4) return null;
   double? threshold;
   if (hrBaseline != null) {
@@ -185,6 +193,12 @@ HrLedWindow? hrLedSleepWindow(
   var bestStart = -1, bestEnd = -1, bestDur = 0;
   for (var r = 0; r < runs.length; r++) {
     if (deferred[r]) continue;
+    final endSec = tsSec[(runs[r].end - 1).clamp(0, n - 1)] + 1;
+    if (acceptedEndRange != null &&
+        (endSec < acceptedEndRange.startSec ||
+            endSec >= acceptedEndRange.endSec)) {
+      continue;
+    }
     if (runs[r].dur > bestDur) {
       bestDur = runs[r].dur;
       bestStart = runs[r].start;

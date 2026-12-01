@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixed
+- Optional `acceptedEndRange` on `segmentSleep` and `hrLedSleepWindow` filters
+  automatic candidates by their untrimmed end before main/longest selection.
+  A longer prior-day sleep no longer hides an eligible night when the caller
+  supplies its calendar-day range. The default remains unchanged; forced sleep
+  windows ignore the filter, and detector/staging thresholds are unchanged.
+  Edge callers adopting the range must bump their stored algorithm version.
+
 ### Added
 - `stageMinuteRanges`: a [lo, hi] range of minutes per sleep stage (wake,
   light, deep, REM, and NREM = light + deep). `lo` counts epochs that can only
