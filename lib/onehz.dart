@@ -44,6 +44,7 @@ export 'src/onehz/clinical/vo2max.dart';
 // Metric families (each a self-contained barrel over the foundations + clinical).
 export 'src/onehz/sleep/sleep.dart';
 export 'src/onehz/respiration/respiration.dart';
+export 'src/onehz/respiration/sleep_window_summary.dart';
 export 'src/onehz/motion/motion.dart';
 export 'src/onehz/workout/workout.dart';
 export 'src/onehz/wellness/wellness.dart';

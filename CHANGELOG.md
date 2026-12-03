@@ -11,6 +11,10 @@
   Edge callers adopting the range must bump their stored algorithm version.
 
 ### Added
+- `summarizeSleepRespiratoryWindows`: a descriptive median/count of already
+  accepted estimates wholly within supplied sleep bounds. It does not relax
+  `rsaRespRate`, infer measurement accuracy, or replace its nightly result.
+  Counts represent potentially overlapping estimates, never coverage minutes.
 - `stageMinuteRanges`: a [lo, hi] range of minutes per sleep stage (wake,
   light, deep, REM, and NREM = light + deep). `lo` counts epochs that can only
   be that stage: HR-covered, labelled so, and every deciding score at least
